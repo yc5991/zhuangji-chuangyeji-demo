@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Regenerates design/data.ts and runtime-art.ts, compiles the domain
+      # layer and runs the node:test suites.
+      - name: Test
+        run: npm test
+
+      # Generated data is committed; fail if prepare-demo would drift it.
+      - name: Generated files are current
+        run: git diff --exit-code
+
+      # The Cocos build and the browser playtest verification need a local
+      # Creator install and local evidence, so they are intentionally not
+      # part of CI. The type check is: its base config is vendored in tools/
+      # and the engine declarations live in types/cc.d.ts.
+      - name: Type check
+        run: npm run check:types
+
+      # The checks below pass on a clean checkout.
+      - name: Design and consistency checks
+        run: |
+          npm run check:design
+          npm run check:suppliers
+          npm run check:design-to-game
+          npm run check:wiring
+          npm run check:seams
+          npm run check:audit

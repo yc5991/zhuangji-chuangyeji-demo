@@ -336,7 +336,7 @@ export class Orangegame extends Component {
     const item=ART.find(a=>a.partId===id&&a.view==='product'&&['reviewed','approved'].includes(a.state));if(!item)return;
     const key=`${item.bundle}:${item.path}`,frame=this.artCache.get(key);
     if(!frame){if(this.artLoading.has(key))return;this.artLoading.add(key);const page=this.page;
-      assetManager.loadBundle(item.bundle,(error,bundle)=>{if(error||!bundle){this.artLoading.delete(key);return;}bundle.load(`${item.path}/spriteFrame`,SpriteFrame,(error,loaded)=>{this.artLoading.delete(key);if(error||!loaded)return;this.artCache.set(key,loaded);if(this.isValid&&!this.modal&&this.page===page)this.render();});});return;}
+      assetManager.loadBundle(item.bundle,(error,bundle)=>{if(error||!bundle){this.artLoading.delete(key);return;}bundle.load(`${item.path}/spriteFrame`,SpriteFrame,(error:Error|null,loaded:SpriteFrame)=>{this.artLoading.delete(key);if(error||!loaded)return;this.artCache.set(key,loaded);if(this.isValid&&!this.modal&&this.page===page)this.render();});});return;}
     const scale=Math.min(w/frame.originalSize.width,h/frame.originalSize.height),n=this.makeNode(this.ui,`ProductArt${id}`,x,y,frame.originalSize.width*scale,frame.originalSize.height*scale),sprite=n.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=frame;sprite.trim=false;n.getComponent(UITransform)!.setContentSize(frame.originalSize.width*scale,frame.originalSize.height*scale);
   }
   private pagination(length:number,size:number,y:number) {
@@ -380,7 +380,7 @@ export class Orangegame extends Component {
     const key=`${item.bundle}:${item.path}`,cached=this.artCache.get(key);
     if(!cached) {
       if(this.artLoading.has(key))return false;this.artLoading.add(key);
-      assetManager.loadBundle(item.bundle,(error,bundle)=>{if(error||!bundle){this.artLoading.delete(key);return;}bundle.load(`${item.path}/spriteFrame`,SpriteFrame,(error,frame)=>{this.artLoading.delete(key);if(error||!frame)return;this.artCache.set(key,frame);if(this.isValid&&!this.modal&&this.page==='workbench')this.render();});});return false;
+      assetManager.loadBundle(item.bundle,(error,bundle)=>{if(error||!bundle){this.artLoading.delete(key);return;}bundle.load(`${item.path}/spriteFrame`,SpriteFrame,(error:Error|null,frame:SpriteFrame)=>{this.artLoading.delete(key);if(error||!frame)return;this.artCache.set(key,frame);if(this.isValid&&!this.modal&&this.page==='workbench')this.render();});});return false;
     }
     const g=geometry(d),scale=Math.min(530/g.width,352/g.height),layout=(item.fit==='contain'?containedArtLayout:artLayout)(item,[cached.originalSize.width,cached.originalSize.height],viewRect(item.rectMm||rect,g.width,this.fixedView)),p=this.caseScreenPoint(d,layout.anchor);
     const n=this.makeNode(this.ui,name,p.x+W/2,H/2-p.y,layout.width*scale,layout.height*scale);if(parent!==this.ui){n.setParent(parent);n.setPosition(p.x-parent.position.x,p.y-parent.position.y,0);}n.getComponent(UITransform)!.setAnchorPoint(item.pivot[0],item.pivot[1]);const sprite=n.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=cached;sprite.trim=false;return true;

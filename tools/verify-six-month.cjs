@@ -4,6 +4,14 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
+const exists=p=>fs.existsSync(path.join(root,p));
+// The rules simulation is compiled by `npm test` into .local/tests; without it the
+// helper cannot even be required. Fail with an actionable message, not a stack trace.
+if(!exists('.local/tests/data.js')){
+  console.error('Cannot verify the six-month rules simulation: .local/tests/data.js is missing.');
+  console.error('It is the TypeScript output of the domain layer; run `npm test` first (or `tsc -p tsconfig.tests.json`).');
+  process.exit(1);
+}
 const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
 const write=(p,v)=>{fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.writeFileSync(path.join(root,p),JSON.stringify(v,null,2)+'\n');};
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,p))).digest('hex');
@@ -43,15 +51,37 @@ function checkState(s){
   }
 }
 const {runRoute}=require('../tests/helpers/six-month.cjs');
+const routes=['boutique','scale','mixed'];
 const rules=[];
-for(const route of ['boutique','scale','mixed']){
+for(const route of routes){
   const r=runRoute(route);checkState(r.state);
   write(`.local/playtests/rules/${route}/run.json`,r);
   r.snapshots.forEach((s,i)=>write(`.local/playtests/rules/${route}/month-${i+1}.json`,s));
   rules.push({route,seed:20261011,months:6,sales:r.summary.sales,cash:rounds(r.state.cash),profit:rounds(sum(r.evidence,'profit')),saveVersion:r.save.version,evidence:`.local/playtests/rules/${route}/run.json`});
 }
+// Browser UI traces and release builds are produced on the maintainer's machine:
+// .local/ and build/ are git-ignored, so a clean clone cannot reproduce this half
+// of the record. Say exactly what is missing and skip, instead of throwing ENOENT
+// halfway through and leaving the impression that the record was verified.
+const routeFiles=['run.json','reload-ending.json','ending.json'];
+for(let month=1;month<=6;month++)routeFiles.push(`month-${month}.json`);
+const evidence=['build/web-desktop','build/wechatgame','.local/package-measurement.json'];
+for(const route of routes)for(const name of routeFiles)evidence.push(`.local/playtests/v3/${route}/${name}`);
+for(const name of ['runtime-checks.json','drag-checks.json','ui-checks.json'])evidence.push(`.local/playtests/v3/case-views/${name}`);
+const missing=evidence.filter(p=>!exists(p));
+if(missing.length){
+  console.log(`Six-month browser verification SKIPPED: ${missing.length} local-only artifact(s) are not in the repository.`);
+  console.log('  .local/ and build/ are git-ignored. Regenerate the browser playtest traces and the');
+  console.log('  release builds on the machine that has Cocos Creator 3.8.8 plus the preview server,');
+  console.log('  then re-run `npm run check:six-month`. The rules simulation did run and reconcile.');
+  for(const file of missing.slice(0,12))console.log('  missing: '+file);
+  if(missing.length>12)console.log(`  ... and ${missing.length-12} more`);
+  console.log('  docs/six-month-verification.json was not rewritten.');
+  console.log(JSON.stringify({record:'docs/six-month-verification.json',status:'skipped',reason:'local-only browser evidence and build outputs are git-ignored',missing,rules:rules.map(({route,sales,cash})=>({route,sales,cash}))},null,2));
+  process.exit(0);
+}
 const browser=[];
-for(const route of ['boutique','scale','mixed']){
+for(const route of routes){
   const base=`.local/playtests/v3/${route}`,run=read(base+'/run.json');checkState(run.state);
   const restored=read(base+'/reload-ending.json').state;
   for(const key of ['designs','reports','transactions','finished','marketRecords'])assert.deepEqual(restored[key],run.state[key],`restored ${route} ${key}`);

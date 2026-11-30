@@ -18,8 +18,16 @@
 # Editor and operating system files
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
 *.tmp
 *.bak
+*.tsbuildinfo
+coverage/
 __pycache__/
 *.pyc
 *.pyo
+
+# Ad-hoc archives and local caches
+/*.zip
+.cache/

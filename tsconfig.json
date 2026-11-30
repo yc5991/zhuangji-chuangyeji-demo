@@ -1,5 +1,5 @@
 {
-  "extends": "./temp/tsconfig.cocos.json",
+  "extends": "./tools/tsconfig.cocos.json",
   "compilerOptions": {
     "strict": true,
     "target": "ES2020",

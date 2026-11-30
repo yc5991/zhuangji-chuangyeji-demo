@@ -43,3 +43,43 @@
 `tools/check-environment.ps1` 检查本地工具，`tools/open-creator.ps1` 打开项目，`tools/build-cocos.ps1` 构建浏览器或微信小游戏版本
 
 微信小游戏的 AppID 是平台分配的项目标识，构建微信版本时通过脚本参数或本地配置提供
+
+## 本地开发与验证
+
+需要 Node.js 20 以上；构建浏览器或微信版本还需要 Cocos Creator 3.8.8，并在 `.local/environment.json` 写入本机编辑器路径（示例见 `tools/environment.example.json`）。
+
+```powershell
+npm ci --no-audit --no-fund
+npm test                 # 重新导出设计数据、编译 domain 层、运行 node:test
+npm run check:types      # 类型检查：使用仓库内 vendor 的 Cocos 基配置与最小 cc 声明
+npm run check:design     # 数值模型与设计数据
+npm run check:suppliers  # 供应商与来源记录
+npm run check:design-to-game
+```
+
+浏览器预览先运行 `npm run build:web`，再运行 `npm run preview`；微信构建使用 `npm run build:wechat`。`npm run check:types` 继承 `tools/tsconfig.cocos.json`（Cocos 基配置的 vendor 副本），引擎声明由 `types/cc.d.ts` 提供，因此干净克隆无需安装 Creator 即可执行。`npm run check:package` 需要先构建微信版本；`npm run check:six-month` 需要本机 `.local/playtests/v3` 浏览器试玩记录与 `build/` 产物，这些文件被忽略、不入库，缺失时脚本会明确跳过并列出缺件，而不是以 ENOENT 中断。CI 运行测试、类型检查与不需要 Creator 的校验。
+
+## 许可证
+
+代码以 MIT 许可证发布，见 [LICENSE](LICENSE)。`art/` 中的美术素材与第三方品牌名称仅用于本 Demo 展示，权利归各自所有者。
+
+## 仓库瘦身（可选，执行前必须备份）
+
+当前仓库把 285 MiB 美术素材直接入库，完整 clone 约 523 MiB。`tools/slim-repo.ps1` 把 `git filter-repo` 瘦身流程写成可执行脚本：
+
+| 方案 | 做什么 | 瘦身后 clone 体积 |
+|---|---|---:|
+| A | 从全部历史移除 `art/` 与 `*.svg`/`*.fig`/`*.psd`，`assets/art` 的 PNG/JPG 转 Git LFS | 约 55—65 MiB |
+| B | 在 A 的基础上再移除 `assets/art`，运行时美术改由 Release 素材包分发 | 约 8—25 MiB + 素材包 |
+
+**执行前必须备份。** 脚本会先把所有 ref 镜像克隆到 `<WorkDir>/backup/mirror.git` 并额外打一份 `pre-slim.bundle`；备份验证通过前不要删除。该流程会重写全部历史，一旦丢失备份无法在本机恢复。
+
+```powershell
+# 只测量：不重写历史
+pwsh tools/slim-repo.ps1 -SourceUrl https://github.com/yc5991/zhuangji-chuangyeji-demo.git -WorkDir D:\zj-slim -AnalyzeOnly
+
+# 方案 A（或 -Plan B）；脚本不会 push、不会改远端、不会删除原仓库
+pwsh tools/slim-repo.ps1 -SourceUrl https://github.com/yc5991/zhuangji-chuangyeji-demo.git -WorkDir D:\zj-slim -Plan A
+```
+
+脚本结束时只打印推到**新建空仓库**的验证命令。替换原远端需要 force-push 并让所有协作者重新 clone，属于需要单独协调的决定，不在脚本范围内。

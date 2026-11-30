@@ -6,7 +6,11 @@ const port=Number(process.argv[2]||7456);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Choose a valid local port.');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.webp':'image/webp','.wasm':'application/wasm','.css':'text/css'};
 const server=http.createServer((req,res)=>{
-  const url=new URL(req.url,'http://localhost'),target=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  const url=new URL(req.url,'http://localhost');
+  let pathname;
+  try {pathname=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);}
+  catch {res.writeHead(400);res.end('Bad request');return;}
+  const target=path.resolve(root,'.'+pathname);
   if(target!==root&&!target.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
   fs.readFile(target,(error,data)=>{if(error){res.writeHead(404);res.end('Not found');return;}res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);});
 });

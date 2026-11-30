@@ -1,6 +1,11 @@
 {
   "name": "orangegame",
   "private": true,
+  "description": "装机创业记：Cocos Creator 3.8.8 微信小游戏本地 Demo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "creator": {
     "version": "3.8.8"
   },
