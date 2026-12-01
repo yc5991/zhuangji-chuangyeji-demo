@@ -1,5 +1,7 @@
 # 装机创业记
 
+[浏览器在线试玩](https://jiaqing.fun/zhuangji-chuangyeji/)
+
 《装机创业记》是竖屏电脑品牌经营小游戏，正式名称依据用户于 2026 年 10 月 11 日的确认
 
 [试玩下载](https://github.com/yc5991/zhuangji-chuangyeji-demo/releases/tag/demo-2026-10-11)包含浏览器版和微信版，浏览器版解压后双击启动入口，微信版导入开发者工具后填写自己的项目标识
