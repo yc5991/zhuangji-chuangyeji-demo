@@ -1,5 +1,7 @@
 # 装机创业记
 
+[![CI](https://github.com/yc5991/zhuangji-chuangyeji-demo/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/yc5991/zhuangji-chuangyeji-demo/actions/workflows/ci.yml)
+
 [浏览器在线试玩](https://jiaqing.fun/zhuangji-chuangyeji/)
 
 《装机创业记》是竖屏电脑品牌经营小游戏，正式名称依据用户于 2026 年 10 月 11 日的确认
